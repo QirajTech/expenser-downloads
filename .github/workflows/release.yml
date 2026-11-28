@@ -105,6 +105,11 @@ jobs:
       - name: Build installer
         working-directory: app
         shell: bash
+        # Expenser 1.7.0+ needs Qiraj's qiraj-app-config library from GitHub Packages (D85). The app's
+        # settings.gradle.kts reads GITHUB_ACTOR / GITHUB_TOKEN; GPR_TOKEN is a token with only
+        # read:packages, kept as a secret here.
+        env:
+          GITHUB_TOKEN: ${{ secrets.GPR_TOKEN }}
         run: ./gradlew :desktopApp:${{ matrix.task }} --no-daemon --quiet
       - name: Give it its fixed name
         shell: bash
@@ -114,6 +119,8 @@ jobs:
       - name: Linux portable archive
         if: runner.os == 'Linux'
         shell: bash
+        env:
+          GITHUB_TOKEN: ${{ secrets.GPR_TOKEN }}
         run: |
           (cd app && ./gradlew :desktopApp:createDistributable --no-daemon --quiet)
           tar -C app/desktopApp/build/compose/binaries/main/app -czf out/Expenser-linux-x64.tar.gz Expenser
