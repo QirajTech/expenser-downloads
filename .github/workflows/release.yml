@@ -135,6 +135,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: write # delete this run's temporary copies
     steps:
       - uses: actions/download-artifact@v4
         with:
@@ -156,3 +157,16 @@ jobs:
           gh release create "$TAG" out/* --repo "$GITHUB_REPOSITORY" --latest --target main \
             --title "Expenser $version" \
             --notes "Expenser $version for Windows, macOS and Linux. Android is on Google Play. Get it at https://expenser.qiraj.com/#download"
+      # The installers are on the release now. The copies passed between the jobs fill the
+      # organization's artifact storage, which stops other repos' builds from saving files.
+      # Runs only after the release was made; a failed cleanup never fails a published release.
+      - name: Delete this run's temporary copies
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for id in $(gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[].id'); do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"
+          done
